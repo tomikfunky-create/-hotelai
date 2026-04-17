@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>HotelAI</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --brand: #4361ee;
+  --brand-dark: #3451d1;
+  --brand-light: #eef1ff;
+  --surface: #ffffff;
+  --bg: #f4f3ef;
+  --border: rgba(0,0,0,0.08);
+  --border-mid: rgba(0,0,0,0.12);
+  --text: #141414;
+  --text2: #6b6b6b;
+  --text3: #a0a0a0;
+  --green: #059669;
+  --green-bg: #ecfdf5;
+  --amber: #d97706;
+  --red: #dc2626;
+  --radius: 14px;
+  --radius-sm: 9px;
+  --font: 'Manrope', sans-serif;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ── Scrollable app shell ── */
+#app { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+.page { display: none; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.page.active { display: block; }
+
+/* ── Bottom nav ── */
+.bnav {
+  display: flex;
+  background: var(--surface);
+  border-top: 0.5px solid var(--border);
+  padding-bottom: var(--safe-bottom);
+  flex-shrink: 0;
+}
+.bnav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 0 8px;
+  cursor: pointer;
+  color: var(--text3);
+  font-size: 11px;
+  font-weight: 500;
+  transition: color .15s;
+  border: none;
+  background: none;
+}
+.bnav-item.active { color: var(--brand); }
+.bnav-icon { font-size: 20px; line-height: 1; }
+
+/* ── Hero ── */
+.hero {
+  background: var(--surface);
+  padding: 24px 16px 20px;
+  border-bottom: 0.5px solid var(--border);
+}
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--brand-light);
+  color: var(--brand-dark);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 11px;
+  border-radius: 20px;
+  margin-bottom: 14px;
+}
+.hero h1 {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 6px;
+  letter-spacing: -0.5px;
+}
+.hero p {
+  color: var(--text2);
+  font-size: 13px;
+  margin-bottom: 18px;
+  line-height: 1.5;
+}
+
+/* ── Search box ── */
+.sbox {
+  background: var(--bg);
+  border-radius: var(--radius);
+  border: 0.5px solid var(--border-mid);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.srow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-bottom: 0.5px solid var(--border);
+}
+.srow:last-child { border-bottom: none; }
+.srow-icon { font-size: 16px; flex-shrink: 0; opacity: .6; }
+.srow-inner { flex: 1; min-width: 0; }
+.srow-label { font-size: 10px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 1px; }
+.srow-input {
+  width: 100%;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--font);
+}
+.srow-input::placeholder { color: var(--text3); font-weight: 400; }
+.guests-ctrl { display: flex; align-items: center; gap: 10px; }
+.gcbtn {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border-mid);
+  background: var(--bg);
+  cursor: pointer;
+  font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text2);
+  font-family: var(--font);
+}
+.gc-val { font-size: 14px; font-weight: 600; min-width: 16px; text-align: center; }
+.search-btn {
+  width: 100%;
+  background: var(--brand);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  padding: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: background .15s;
+  letter-spacing: .01em;
+}
+.search-btn:active { background: var(--brand-dark); }
+
+/* ── AI search ── */
+.ai-divider {
+  display: flex; align-items: center; gap: 10px;
+  margin: 14px 0 10px;
+  font-size: 11px; color: var(--text3); font-weight: 500;
+}
+.ai-divider::before,.ai-divider::after { content:''; flex:1; height:.5px; background:var(--border-mid); }
+.ai-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius);
+  padding: 12px 12px 10px;
+  transition: border-color .2s;
+}
+.ai-wrap:focus-within { border-color: var(--brand); }
+.ai-top { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+.ai-dot {
+  width: 28px; height: 28px;
+  background: var(--brand);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 14px; flex-shrink: 0;
+}
+.ai-ta {
+  flex: 1;
+  font-size: 13px;
+  font-family: var(--font);
+  color: var(--text);
+  background: transparent;
+  border: none; outline: none;
+  resize: none;
+  line-height: 1.5;
+}
+.ai-ta::placeholder { color: var(--text3); }
+.ai-send {
+  width: 30px; height: 30px;
+  background: var(--bg);
+  border: none; border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text3);
+  transition: all .15s;
+  flex-shrink: 0;
+}
+.ai-send.ready { background: var(--brand); color: #fff; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ai-chip {
+  font-size: 11px;
+  color: var(--text2);
+  background: var(--bg);
+  border: 0.5px solid var(--border-mid);
+  border-radius: 20px;
+  padding: 5px 11px;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: all .15s;
+  white-space: nowrap;
+}
+.ai-chip:active { background: var(--brand-light); border-color: var(--brand); color: var(--brand); }
+
+/* ── Section ── */
+.section { padding: 20px 16px; }
+.section + .section { padding-top: 0; }
+.sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.sec-title { font-size: 16px; font-weight: 700; letter-spacing: -.3px; }
+.sec-more { font-size: 13px; color: var(--brand); font-weight: 600; cursor: pointer; }
+
+/* ── City chips ── */
+.cities-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; -ms-overflow-style: none; scrollbar-width: none; }
+.cities-scroll::-webkit-scrollbar { display: none; }
+.city-tile {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all .15s;
+}
+.city-tile:active { border-color: var(--brand); background: var(--brand-light); }
+.city-em { font-size: 20px; }
+.city-name { font-size: 13px; font-weight: 600; }
+.city-ctry { font-size: 11px; color: var(--text3); }
+
+/* ── Hotel card ── */
+.hcard {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 0.5px solid var(--border);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all .15s;
+  margin-bottom: 12px;
+}
+.hcard:active { transform: scale(.99); }
+.hthumb {
+  height: 150px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 48px;
+  position: relative;
+  background: #eceae4;
+}
+.hthumb-gradient {
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom, transparent 50%, rgba(0,0,0,.25));
+}
+.htag-featured {
+  position: absolute; top: 10px; left: 10px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 10px; font-weight: 700;
+  padding: 4px 10px; border-radius: 20px;
+  letter-spacing: .03em;
+}
+.hbody { padding: 13px; }
+.hstars { font-size: 11px; color: #f59e0b; letter-spacing: 1px; margin-bottom: 3px; }
+.hname { font-size: 15px; font-weight: 700; line-height: 1.3; margin-bottom: 3px; letter-spacing: -.2px; }
+.hloc { font-size: 12px; color: var(--text2); margin-bottom: 10px; }
+.htags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.htag-item {
+  font-size: 10px; font-weight: 600;
+  background: var(--bg);
+  color: var(--text2);
+  border-radius: 20px;
+  padding: 3px 8px;
+}
+.hreason-item {
+  font-size: 10px; font-weight: 600;
+  background: var(--brand-light);
+  color: var(--brand-dark);
+  border-radius: 20px;
+  padding: 3px 8px;
+}
+.hfoot {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--border);
+}
+.hscore {
+  background: var(--brand);
+  color: #fff;
+  font-size: 12px; font-weight: 700;
+  padding: 3px 8px; border-radius: 7px;
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.hslabel { font-size: 12px; color: var(--text2); font-weight: 500; }
+.hprice-from { font-size: 10px; color: var(--text3); }
+.hprice-amt { font-size: 16px; font-weight: 700; letter-spacing: -.3px; }
+.hprice-per { font-size: 10px; color: var(--text3); }
+
+/* ── Horizontal cards for featured ── */
+.hcard-h {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 0.5px solid var(--border);
+  display: flex;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all .15s;
+  margin-bottom: 10px;
+}
+.hcard-h:active { transform: scale(.99); }
+.hcard-h-thumb {
+  width: 90px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; background: #eceae4;
+}
+.hcard-h-body { padding: 12px; flex: 1; min-width: 0; }
+.hcard-h-stars { font-size: 10px; color: #f59e0b; letter-spacing: 1px; margin-bottom: 2px; }
+.hcard-h-name { font-size: 14px; font-weight: 700; line-height: 1.3; margin-bottom: 2px; letter-spacing: -.2px; }
+.hcard-h-loc { font-size: 11px; color: var(--text2); margin-bottom: 6px; }
+.hcard-h-foot { display: flex; align-items: center; justify-content: space-between; }
+
+/* ── Search page ── */
+.search-hdr {
+  background: var(--surface);
+  border-bottom: 0.5px solid var(--border);
+  padding: 12px 16px;
+  position: sticky; top: 0; z-index: 10;
+}
+.sort-row { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; -ms-overflow-style: none; scrollbar-width: none; }
+.sort-row::-webkit-scrollbar { display: none; }
+.sort-btn {
+  font-size: 12px; font-weight: 600;
+  padding: 6px 13px;
+  border: 0.5px solid var(--border-mid);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text2);
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: var(--font);
+  transition: all .15s;
+  flex-shrink: 0;
+}
+.sort-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+.filter-row { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; -ms-overflow-style: none; scrollbar-width: none; }
+.filter-row::-webkit-scrollbar { display: none; }
+.fbtn {
+  font-size: 12px; font-weight: 600;
+  padding: 5px 12px;
+  border: 0.5px solid var(--border-mid);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text2);
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: var(--font);
+  transition: all .15s;
+  flex-shrink: 0;
+}
+.fbtn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+.results-count { font-size: 13px; color: var(--text2); margin-bottom: 14px; font-weight: 500; }
+
+/* ── Hotel detail ── */
+.detail-gal {
+  height: 200px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 60px;
+  background: linear-gradient(135deg, #eceae4, #dddbd5);
+  position: relative;
+}
+.detail-gal-emoji { z-index: 1; }
+.detail-body { padding: 16px; }
+.detail-cat { font-size: 11px; color: var(--text3); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+.detail-name { font-size: 22px; font-weight: 800; line-height: 1.2; margin-bottom: 6px; letter-spacing: -.5px; }
+.detail-loc { font-size: 13px; color: var(--text2); margin-bottom: 12px; }
+.detail-score-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.detail-score { background: var(--brand); color: #fff; font-size: 14px; font-weight: 700; padding: 5px 10px; border-radius: 9px; }
+.detail-slabel { font-size: 14px; font-weight: 600; }
+.detail-scount { font-size: 12px; color: var(--text3); }
+.highlights { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.hl-item { font-size: 12px; font-weight: 600; background: var(--green-bg); color: var(--green); padding: 5px 12px; border-radius: 20px; }
+.detail-section-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; letter-spacing: -.2px; }
+.amenities { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 20px; }
+.am-item { display: flex; align-items: center; gap: 8px; background: var(--bg); border-radius: 9px; padding: 9px 11px; font-size: 12px; font-weight: 500; }
+.am-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); flex-shrink: 0; }
+.detail-desc { font-size: 13px; color: var(--text2); line-height: 1.65; margin-bottom: 20px; }
+.compare-cta {
+  position: sticky; bottom: 0;
+  background: var(--surface);
+  border-top: 0.5px solid var(--border);
+  padding: 12px 16px;
+  padding-bottom: calc(12px + var(--safe-bottom));
+}
+.compare-cta-btn {
+  width: 100%;
+  background: var(--brand);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  padding: 15px;
+  font-size: 16px; font-weight: 700;
+  font-family: var(--font);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background .15s;
+  letter-spacing: .01em;
+}
+.compare-cta-btn:active { background: var(--brand-dark); }
+.compare-cta-sub { font-size: 11px; color: var(--text3); text-align: center; margin-top: 6px; font-weight: 500; }
+.price-from-badge {
+  position: absolute; bottom: 12px; right: 12px;
+  background: rgba(0,0,0,.65);
+  color: #fff;
+  font-size: 12px; font-weight: 700;
+  padding: 5px 11px; border-radius: 20px;
+  backdrop-filter: blur(4px);
+}
+
+/* ── Compare page ── */
+.cp-hotel-row {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface);
+  border-bottom: 0.5px solid var(--border);
+  padding: 14px 16px;
+}
+.cp-em { font-size: 32px; }
+.cp-name { font-size: 15px; font-weight: 700; margin-bottom: 2px; letter-spacing: -.2px; }
+.cp-sub { font-size: 12px; color: var(--text2); }
+.cp-price-range { text-align: right; flex-shrink: 0; }
+.cp-range-label { font-size: 10px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+.cp-range-val { font-size: 13px; font-weight: 700; }
+.savings-bar {
+  background: var(--green-bg);
+  border-bottom: 0.5px solid #bbf7d0;
+  padding: 11px 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.sv-title { font-size: 13px; font-weight: 700; color: var(--green); }
+.sv-sub { font-size: 11px; color: #15803d; margin-top: 1px; }
+.cp-hdr {
+  padding: 14px 16px 6px;
+  border-bottom: 0.5px solid var(--border);
+  background: var(--surface);
+}
+.cp-title { font-size: 18px; font-weight: 800; letter-spacing: -.3px; }
+.cp-sub2 { font-size: 12px; color: var(--text3); margin-top: 2px; font-weight: 500; }
+
+/* ── Offer card ── */
+.ocard {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 10px;
+  position: relative;
+  transition: all .15s;
+}
+.ocard.best { border: 1.5px solid var(--brand); }
+.best-pill {
+  position: absolute; top: -10px; left: 13px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 10px; font-weight: 700;
+  padding: 4px 11px; border-radius: 20px;
+  letter-spacing: .03em;
+}
+.ocard-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; margin-top: 4px; }
+.prov-row { display: flex; align-items: center; gap: 9px; }
+.prov-logo {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 800; color: #fff;
+  flex-shrink: 0; letter-spacing: -.5px;
+}
+.prov-name { font-size: 14px; font-weight: 700; margin-bottom: 1px; }
+.prov-cash { font-size: 11px; color: var(--green); font-weight: 600; }
+.o-price { text-align: right; }
+.o-amount { font-size: 22px; font-weight: 800; letter-spacing: -.5px; }
+.o-per { font-size: 11px; color: var(--text3); font-weight: 500; }
+.o-total { font-size: 12px; color: var(--text2); margin-top: 2px; font-weight: 500; }
+.o-saving { font-size: 11px; color: var(--green); font-weight: 700; margin-top: 2px; }
+.o-room { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.o-conds { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 9px; font-size: 12px; font-weight: 600; }
+.c-free { color: var(--green); }
+.c-paid { color: var(--amber); }
+.c-nref { color: var(--red); }
+.o-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+.o-tag { font-size: 10px; font-weight: 600; background: var(--bg); color: var(--text2); padding: 3px 8px; border-radius: 11px; }
+.o-btn {
+  width: 100%;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: none;
+  font-size: 13px; font-weight: 700;
+  font-family: var(--font);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: all .15s;
+  letter-spacing: .02em;
+}
+.o-btn.primary { background: var(--brand); color: #fff; }
+.o-btn.primary:active { background: var(--brand-dark); }
+.o-btn.secondary { background: var(--bg); color: var(--text); border: 0.5px solid var(--border-mid); }
+.o-btn.secondary:active { background: #e8e8e3; }
+
+/* ── AI page ── */
+.ai-page-wrap { padding: 16px; }
+.ai-page-label { display: flex; align-items: center; gap: 7px; color: var(--brand); font-size: 13px; font-weight: 700; margin-bottom: 14px; }
+.ai-intent-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin: 14px 0;
+}
+.intent-row { display: flex; align-items: flex-start; gap: 10px; }
+.intent-icon { width: 32px; height: 32px; background: var(--brand-light); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.intent-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+.intent-summary { font-size: 12px; color: var(--text2); margin-bottom: 10px; line-height: 1.5; }
+.intent-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+.itag { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
+.it-city { background: #dbeafe; color: #1e40af; }
+.it-budget { background: #dcfce7; color: #166534; }
+.it-nights { background: #f3e8ff; color: #6b21a8; }
+.it-feat { background: #fef3c7; color: #92400e; }
+.conf-bar { height: 4px; background: var(--bg); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+.conf-fill { height: 100%; background: var(--brand); border-radius: 4px; transition: width .6s; }
+.conf-lbl { font-size: 11px; color: var(--text3); margin-top: 4px; font-weight: 500; }
+.ai-res-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; letter-spacing: -.3px; }
+
+/* ── Empty state ── */
+.empty { text-align: center; padding: 50px 20px; }
+.empty-icon { font-size: 44px; margin-bottom: 12px; }
+.empty-title { font-size: 17px; font-weight: 700; margin-bottom: 5px; letter-spacing: -.2px; }
+.empty-sub { font-size: 13px; color: var(--text2); line-height: 1.5; }
+
+/* ── Features row ── */
+.features { background: var(--surface); border-top: 0.5px solid var(--border); padding: 24px 16px; }
+.feature { display: flex; gap: 13px; margin-bottom: 18px; }
+.feature:last-child { margin-bottom: 0; }
+.f-icon { width: 40px; height: 40px; background: var(--brand-light); border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.f-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+.f-desc { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+/* ── Misc ── */
+.cp-disclaimer { font-size: 11px; color: var(--text3); text-align: center; padding: 12px 16px 20px; font-weight: 500; }
+input[type=range] { accent-color: var(--brand); }
+
+/* Telegram theme overrides */
+body.tg-dark {
+  --surface: #1c1c1e;
+  --bg: #131313;
+  --border: rgba(255,255,255,0.08);
+  --border-mid: rgba(255,255,255,0.13);
+  --text: #f0f0f0;
+  --text2: #a0a0a0;
+  --text3: #666;
+  --brand-light: #1e2b5e;
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- HOME PAGE -->
+  <div class="page active" id="pg-home">
+    <div class="hero">
+      <div class="hero-badge">✦ AI-подбор + сравнение цен</div>
+      <h1>Найдите отель,<br>который именно вам</h1>
+      <p>Опишите мечту — AI подберёт варианты и найдёт лучшую цену</p>
+
+      <div class="sbox">
+        <div class="srow">
+          <div class="srow-icon">📍</div>
+          <div class="srow-inner">
+            <div class="srow-label">Направление</div>
+            <input class="srow-input" id="h-city" placeholder="Город или отель">
+          </div>
+        </div>
+        <div class="srow">
+          <div class="srow-icon">📅</div>
+          <div class="srow-inner">
+            <div class="srow-label">Даты</div>
+            <input class="srow-input" type="date" id="h-checkin">
+          </div>
+        </div>
+        <div class="srow" style="border-bottom:none">
+          <div class="srow-icon">👥</div>
+          <div class="srow-inner">
+            <div class="srow-label">Гости</div>
+            <div class="guests-ctrl">
+              <button class="gcbtn" onclick="chg(-1)">−</button>
+              <span class="gc-val" id="gv">2</span>
+              <button class="gcbtn" onclick="chg(1)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button class="search-btn" onclick="doSearch()">Найти отели</button>
+
+      <div class="ai-divider">или опиши запрос</div>
+      <div class="ai-wrap">
+        <div class="ai-top">
+          <div class="ai-dot">✦</div>
+          <textarea class="ai-ta" id="h-ai" rows="2" placeholder="Тихий отель у моря в Сочи до 12 000 ₽ за ночь..." oninput="uai('h')" onkeydown="aik(event,'h')"></textarea>
+          <button class="ai-send" id="h-send" onclick="dai('h')">→</button>
+        </div>
+        <div class="ai-chips">
+          <span class="ai-chip" onclick="fai('Тихий отель у моря в Сочи до 12 000 ₽')">Тихий отель в Сочи</span>
+          <span class="ai-chip" onclick="fai('Медовый месяц в Стамбуле романтика')">Медовый месяц</span>
+          <span class="ai-chip" onclick="fai('Семейный отель с бассейном и завтраком')">Семейный с бассейном</span>
+          <span class="ai-chip" onclick="fai('Бутик отель Бали СПА взрослые')">Бутик на Бали</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head"><span class="sec-title">Направления</span></div>
+      <div class="cities-scroll">
+        <div class="city-tile" onclick="goSearch('Сочи')"><span class="city-em">🌊</span><div><div class="city-name">Сочи</div><div class="city-ctry">Россия</div></div></div>
+        <div class="city-tile" onclick="goSearch('Стамбул')"><span class="city-em">🕌</span><div><div class="city-name">Стамбул</div><div class="city-ctry">Турция</div></div></div>
+        <div class="city-tile" onclick="goSearch('Дубай')"><span class="city-em">🏙</span><div><div class="city-name">Дубай</div><div class="city-ctry">ОАЭ</div></div></div>
+        <div class="city-tile" onclick="goSearch('Убуд')"><span class="city-em">🌴</span><div><div class="city-name">Бали</div><div class="city-ctry">Индонезия</div></div></div>
+        <div class="city-tile" onclick="goSearch('Мальдивы')"><span class="city-em">🐠</span><div><div class="city-name">Мальдивы</div><div class="city-ctry">Мальдивы</div></div></div>
+        <div class="city-tile" onclick="goSearch('Амстердам')"><span class="city-em">🌷</span><div><div class="city-name">Амстердам</div><div class="city-ctry">Нидерланды</div></div></div>
+      </div>
+    </div>
+
+    <div class="section" style="padding-top:0">
+      <div class="sec-head">
+        <span class="sec-title">Рекомендуем</span>
+        <span class="sec-more" onclick="goSearch('')">Все →</span>
+      </div>
+      <div id="feat-list"></div>
+    </div>
+
+    <div class="features">
+      <div class="feature"><div class="f-icon">✦</div><div><div class="f-title">AI-подбор</div><div class="f-desc">Опишите мечту — нейросеть поймёт контекст и подберёт варианты</div></div></div>
+      <div class="feature"><div class="f-icon">⊟</div><div><div class="f-title">Сравнение цен</div><div class="f-desc">Все площадки одним взглядом. Лучший оффер выделен автоматически</div></div></div>
+      <div class="feature"><div class="f-icon">⚡</div><div><div class="f-title">Три клика</div><div class="f-desc">Карточка → сравнение → бронирование. Быстро и без лишних шагов</div></div></div>
+    </div>
+  </div>
+
+  <!-- SEARCH PAGE -->
+  <div class="page" id="pg-search">
+    <div class="search-hdr">
+      <div class="sbox" style="margin-bottom:0">
+        <div class="srow" style="border-bottom:none">
+          <div class="srow-icon">📍</div>
+          <div class="srow-inner">
+            <div class="srow-label">Направление</div>
+            <input class="srow-input" id="s-city" placeholder="Город или отель" oninput="rend()">
+          </div>
+        </div>
+      </div>
+      <div class="sort-row">
+        <button class="sort-btn active" id="srt-popular" onclick="setSort('popular')">Популярные</button>
+        <button class="sort-btn" id="srt-price-asc" onclick="setSort('price-asc')">Дешевле</button>
+        <button class="sort-btn" id="srt-price-desc" onclick="setSort('price-desc')">Дороже</button>
+        <button class="sort-btn" id="srt-rating" onclick="setSort('rating')">Рейтинг</button>
+      </div>
+      <div class="filter-row">
+        <button class="fbtn" id="f3" onclick="tstar(3)">★★★</button>
+        <button class="fbtn" id="f4" onclick="tstar(4)">★★★★</button>
+        <button class="fbtn" id="f5" onclick="tstar(5)">★★★★★</button>
+        <button class="fbtn" id="f9" onclick="trev(9)">9+</button>
+        <button class="fbtn" id="f8" onclick="trev(8)">8+</button>
+      </div>
+    </div>
+    <div style="padding:14px 16px">
+      <div class="results-count" id="res-count"></div>
+      <div id="s-list"></div>
+    </div>
+  </div>
+
+  <!-- HOTEL DETAIL PAGE -->
+  <div class="page" id="pg-hotel">
+    <div id="h-detail"></div>
+  </div>
+
+  <!-- COMPARE PAGE -->
+  <div class="page" id="pg-compare">
+    <div id="cp-hotel-row"></div>
+    <div id="sv-banner"></div>
+    <div class="cp-hdr">
+      <div class="cp-title">Сравнение цен</div>
+      <div class="cp-sub2" id="cp-sub"></div>
+    </div>
+    <div style="padding:14px 16px">
+      <div id="offers-list"></div>
+      <div class="cp-disclaimer">Цены могут меняться. На сайте площадки вы увидите актуальную стоимость.</div>
+    </div>
+  </div>
+
+  <!-- AI PAGE -->
+  <div class="page" id="pg-ai">
+    <div class="ai-page-wrap">
+      <div class="ai-page-label">✦ AI-подбор отелей</div>
+      <div class="ai-wrap">
+        <div class="ai-top">
+          <div class="ai-dot">✦</div>
+          <textarea class="ai-ta" id="p-ai" rows="2" placeholder="Опишите идеальный отель..." oninput="uai('p')" onkeydown="aik(event,'p')"></textarea>
+          <button class="ai-send" id="p-send" onclick="dai('p')">→</button>
+        </div>
+        <div class="ai-chips">
+          <span class="ai-chip" onclick="fap('Тихий отель у моря в Сочи до 12 000 ₽')">Тихий в Сочи</span>
+          <span class="ai-chip" onclick="fap('Медовый месяц Стамбул романтика')">Медовый месяц</span>
+          <span class="ai-chip" onclick="fap('Семейный отель бассейн завтрак')">Семейный</span>
+          <span class="ai-chip" onclick="fap('Бутик Бали СПА только взрослые')">Бутик Бали</span>
+          <span class="ai-chip" onclick="fap('Отель рядом аэропорт Дубай одна ночь')">У аэропорта</span>
+        </div>
+      </div>
+      <div id="ai-res"></div>
+      <div id="ai-empty" class="empty">
+        <div class="empty-icon">✨</div>
+        <div class="empty-title">Опишите идеальный отель</div>
+        <div class="empty-sub">AI поймёт запрос, выделит критерии<br>и покажет варианты с объяснением</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bnav">
+    <button class="bnav-item active" id="nav-home" onclick="goto('home')">
+      <span class="bnav-icon">🏠</span>
+      <span>Главная</span>
+    </button>
+    <button class="bnav-item" id="nav-search" onclick="goto('search')">
+      <span class="bnav-icon">🔍</span>
+      <span>Поиск</span>
+    </button>
+    <button class="bnav-item" id="nav-ai" onclick="goto('ai')">
+      <span class="bnav-icon">✦</span>
+      <span>AI-подбор</span>
+    </button>
+  </nav>
+</div>
+
+<script>
+// ── Telegram WebApp init ──
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  if (tg.colorScheme === 'dark') document.body.classList.add('tg-dark');
+  tg.onEvent('themeChanged', () => {
+    document.body.classList.toggle('tg-dark', tg.colorScheme === 'dark');
+  });
+}
+
+// ── Data ──
+const HOTELS = [
+  {id:'sochi-r',n:'Radisson Blu Paradise Resort',c:'Сочи',ctry:'Россия',s:5,cat:'resort',e:'🌊',sc:9.1,sl:'Превосходно',rv:2340,p:18500,d:'Курортный отель прямо на берегу Чёрного моря. Три бассейна, СПА-комплекс, прямой выход к пляжу. Три ресторана и детский клуб.',am:['Бассейн','СПА','Пляж','Завтрак','Wi-Fi','Парковка','Детский клуб'],tg:['Пляж','Бассейн','СПА','Семейный','Романтика'],hl:['Вид на море','Вкусный завтрак','Чистый пляж'],feat:true,pop:true},
+  {id:'sochi-b',n:'Breezy Beach Hotel',c:'Сочи',ctry:'Россия',s:4,cat:'boutique',e:'🏖',sc:8.7,sl:'Отлично',rv:612,p:7800,d:'Камерный бутик-отель в 50 метрах от пляжа. Тихое место, уютный сад. Идеально для пар.',am:['Пляж','Завтрак','Wi-Fi','Сад','Кондиционер'],tg:['Пляж','Бутик','Романтика'],hl:['Тихо','Близко к пляжу','Персональный сервис'],feat:false,pop:false},
+  {id:'sochi-i',n:'Сочи Инн',c:'Сочи',ctry:'Россия',s:3,cat:'hotel',e:'🏨',sc:7.4,sl:'Хорошо',rv:890,p:3200,d:'Доступный отель в самом центре Сочи. Рядом рестораны, магазины и набережная.',am:['Wi-Fi','Кондиционер'],tg:['Центр','Бюджетный'],hl:['Центр города','Цена/качество'],feat:false,pop:false},
+  {id:'ist-p',n:'Pera Palace Hotel',c:'Стамбул',ctry:'Турция',s:5,cat:'boutique',e:'🕌',sc:9.4,sl:'Исключительно',rv:1820,p:22000,d:'Легендарный отель 1892 года. Арт-деко интерьеры, вид на Золотой Рог. Здесь останавливалась Агата Кристи.',am:['СПА','Ресторан','Бар','Wi-Fi','Консьерж'],tg:['Бутик','Романтика','Исторический','Центр'],hl:['История','Интерьеры','Локация'],feat:true,pop:true},
+  {id:'ist-c',n:'Çırağan Palace Kempinski',c:'Стамбул',ctry:'Турция',s:5,cat:'resort',e:'🌉',sc:9.6,sl:'Исключительно',rv:3100,p:45000,d:'Дворец XIX века на берегу Босфора. Бассейн с видом на воду, мишленовский ресторан.',am:['Бассейн','СПА','Ресторан','Wi-Fi','Парковка'],tg:['Романтика','СПА','Бассейн','Исторический'],hl:['Вид на Босфор','Бассейн','Сервис'],feat:true,pop:true},
+  {id:'dub-a',n:'Atlantis The Palm',c:'Дубай',ctry:'ОАЭ',s:5,cat:'resort',e:'🌴',sc:9.0,sl:'Превосходно',rv:8200,p:55000,d:'Иконический курорт на Пальме Джумейра с аквапарком Aquaventure и 1500 м частного пляжа.',am:['Аквапарк','Пляж','Бассейн','СПА','Детский клуб','Wi-Fi'],tg:['Пляж','Семейный','Бассейн','СПА'],hl:['Аквапарк','Пляж','Дети в восторге'],feat:true,pop:true},
+  {id:'dub-air',n:'Premier Inn Dubai Airport',c:'Дубай',ctry:'ОАЭ',s:3,cat:'hotel',e:'✈',sc:8.1,sl:'Очень хорошо',rv:3400,p:14000,d:'Практичный отель в 5 минутах от аэропорта. Бесплатный шаттл, ранний заезд.',am:['Шаттл','Завтрак','Wi-Fi','Тренажёр'],tg:['У аэропорта','Бизнес'],hl:['Близко к аэропорту','Шаттл','Чисто'],feat:false,pop:false},
+  {id:'msk-h',n:'Ararat Park Hyatt Moscow',c:'Москва',ctry:'Россия',s:5,cat:'hotel',e:'🏛',sc:9.3,sl:'Превосходно',rv:1540,p:28000,d:'Флагманский отель с прямым видом на Кремль. Бассейн на крыше, ресторан Conservatory.',am:['Бассейн на крыше','СПА','Ресторан','Wi-Fi','Тренажёр','Парковка'],tg:['Центр','Бизнес','Романтика','СПА'],hl:['Вид на Кремль','Бассейн на крыше','Сервис'],feat:true,pop:true},
+  {id:'bli-k',n:'Komaneka at Bisma',c:'Убуд',ctry:'Индонезия',s:5,cat:'boutique',e:'🌿',sc:9.7,sl:'Исключительно',rv:780,p:28000,d:'Boutique resort в джунглях Убуда с видом на долину реки. Виллы с частным садом, инфинити-бассейн.',am:['Инфинити-бассейн','СПА','Йога','Ресторан','Wi-Fi'],tg:['Бутик','Романтика','СПА','Только взрослые'],hl:['Атмосфера','Вид на джунгли','Завтрак'],feat:true,pop:true},
+  {id:'bli-w',n:'W Bali – Seminyak',c:'Семиньяк',ctry:'Индонезия',s:5,cat:'resort',e:'🌅',sc:9.1,sl:'Превосходно',rv:2200,p:32000,d:'Дизайн, энергия и закаты. Культовый ресторан Starfish Bloo, лучший бассейн Семиньяка.',am:['Бассейн','Пляж','СПА','Ресторан','Бар','Wi-Fi'],tg:['Пляж','Романтика','Только взрослые','Бассейн'],hl:['Закаты','Атмосфера','Бассейн'],feat:false,pop:true},
+  {id:'ams-s',n:'Seven One Seven Amsterdam',c:'Амстердам',ctry:'Нидерланды',s:5,cat:'boutique',e:'🌷',sc:9.5,sl:'Исключительно',rv:310,p:38000,d:'Ультра-бутик на берегу канала — 9 люкс-сьютов в историческом особняке. Завтрак в постель.',am:['Завтрак в постель','Butler','Wi-Fi','Винный бар'],tg:['Бутик','Романтика','Центр','Только взрослые'],hl:['Интимность','Butler','Канал'],feat:true,pop:false},
+  {id:'mld-g',n:'Gili Lankanfushi',c:'Северный Мале Атолл',ctry:'Мальдивы',s:5,cat:'resort',e:'🏝',sc:9.8,sl:'Исключительно',rv:920,p:120000,d:'Бунгало над водой, дворецкий, полное уединение. Лучший курорт для медового месяца.',am:['Бунгало над водой','Пляж','СПА','Дайвинг','Butler','Всё включено'],tg:['Пляж','Романтика','Только взрослые','Всё включено','СПА'],hl:['Уединение','Природа','Сервис'],feat:true,pop:true},
+];
+
+const OFFERS = {
+  'sochi-r':[
+    {pv:'Ostrovok',lg:'О',cl:'#ff5a00',pr:17600,tot:52800,rm:'Делюкс с видом на море',ml:'Завтрак',cn:'free',best:true,sv:900,cb:'бонусы Остров',tg:['Лучшая цена','Завтрак включён']},
+    {pv:'Booking.com',lg:'Б',cl:'#003580',pr:18500,tot:55500,rm:'Делюкс с видом на море',ml:'Завтрак',cn:'free',best:false,cb:'до 10% кешбэка',tg:['Завтрак','Бесплатная отмена']},
+    {pv:'Agoda',lg:'A',cl:'#5392f9',pr:16500,tot:49500,rm:'Стандарт, вид на сад',ml:'Без питания',cn:'free',best:false,tg:['Без завтрака — дешевле']},
+    {pv:'Expedia',lg:'E',cl:'#1a1a2e',pr:19400,tot:58200,rm:'Делюкс с балконом',ml:'Полупансион',cn:'paid',best:false,tg:['Полупансион']},
+    {pv:'Trip.com',lg:'T',cl:'#1890ff',pr:18700,tot:56100,rm:'Делюкс, вид на море',ml:'Завтрак',cn:'nonref',best:false,cb:'трипкоины',tg:['Невозвратный']},
+  ],
+  'ist-p':[
+    {pv:'Ostrovok',lg:'О',cl:'#ff5a00',pr:20400,tot:61200,rm:'Классический номер',ml:'Без питания',cn:'free',best:true,sv:1600,cb:'бонусы Остров',tg:['Лучшая цена']},
+    {pv:'Booking.com',lg:'Б',cl:'#003580',pr:22000,tot:66000,rm:'Ататюрк Люкс',ml:'Завтрак',cn:'free',best:false,cb:'до 10%',tg:['Исторический сьют','Завтрак']},
+    {pv:'Agoda',lg:'A',cl:'#5392f9',pr:21000,tot:63000,rm:'Классический номер',ml:'Завтрак',cn:'paid',best:false,tg:['Завтрак включён']},
+    {pv:'Expedia',lg:'E',cl:'#1a1a2e',pr:23500,tot:70500,rm:'Делюкс с видом',ml:'Полупансион',cn:'nonref',best:false,tg:['Полупансион']},
+  ],
+  'dub-a':[
+    {pv:'Trip.com',lg:'T',cl:'#1890ff',pr:53000,tot:159000,rm:'Coral с видом на лагуну',ml:'Завтрак',cn:'free',best:true,sv:2000,cb:'трипкоины',tg:['Лучшая цена','Аквапарк включён']},
+    {pv:'Booking.com',lg:'Б',cl:'#003580',pr:55000,tot:165000,rm:'Coral с видом на лагуну',ml:'Завтрак',cn:'free',best:false,cb:'до 10%',tg:['Аквапарк включён','Завтрак']},
+    {pv:'Agoda',lg:'A',cl:'#5392f9',pr:66000,tot:198000,rm:'Bridge Suite',ml:'Всё включено',cn:'paid',best:false,tg:['Всё включено','Сьют']},
+  ],
+  'msk-h':[
+    {pv:'Ostrovok',lg:'О',cl:'#ff5a00',pr:26500,tot:79500,rm:'Делюкс с видом на Кремль',ml:'Завтрак',cn:'free',best:true,sv:2500,cb:'бонусы Остров',tg:['Лучшая цена','Завтрак']},
+    {pv:'Booking.com',lg:'Б',cl:'#003580',pr:28000,tot:84000,rm:'Делюкс с видом на Кремль',ml:'Без питания',cn:'free',best:false,tg:['Вид на Кремль']},
+    {pv:'Hotels.com',lg:'H',cl:'#d32f2f',pr:29000,tot:87000,rm:'Парк Делюкс',ml:'Полупансион',cn:'paid',best:false,cb:'1 ночь за 10',tg:['Полупансион']},
+  ],
+  'bli-k':[
+    {pv:'Agoda',lg:'A',cl:'#5392f9',pr:26800,tot:80400,rm:'Forest Villa',ml:'Завтрак',cn:'free',best:true,sv:1200,tg:['Лучшая цена','Завтрак включён']},
+    {pv:'Booking.com',lg:'Б',cl:'#003580',pr:28000,tot:84000,rm:'Forest Villa',ml:'Завтрак',cn:'free',best:false,cb:'до 10%',tg:['Завтрак','Вилла']},
+    {pv:'Expedia',lg:'E',cl:'#1a1a2e',pr:33000,tot:99000,rm:'River Valley Suite',ml:'Всё включено',cn:'paid',best:false,tg:['Всё включено','Панорамный сьют']},
+  ],
+  'mld-g':[
+    {pv:'Agoda',lg:'A',cl:'#5392f9',pr:115000,tot:345000,rm:'Бунгало над водой',ml:'Всё включено',cn:'paid',best:true,sv:5000,tg:['Лучшая цена','Всё включено']},
+    {pv:'Booking.com',lg:'Б',cl:'#003580',pr:120000,tot:360000,rm:'Бунгало над водой',ml:'Всё включено',cn:'free',best:false,cb:'до 10%',tg:['Всё включено','Дайвинг включён']},
+  ],
+};
+
+const CMAP = {'сочи':'Сочи','стамбул':'Стамбул','istanbul':'Стамбул','дубай':'Дубай','dubai':'Дубай','москв':'Москва','moscow':'Москва','питер':'Санкт-Петербург','петербург':'Санкт-Петербург','бали':'Убуд','ubud':'Убуд','семиньяк':'Семиньяк','мальдив':'Мальдивы','амстердам':'Амстердам'};
+const TMAP = [
+  {kw:['море','пляж','beach','морск'],tag:'Пляж',r:'Прямо на пляже'},
+  {kw:['бассейн','pool'],tag:'Бассейн',r:'Есть бассейн'},
+  {kw:['спа','spa','релакс'],tag:'СПА',r:'СПА-комплекс'},
+  {kw:['семья','дети','family','детск'],tag:'Семейный',r:'Для семей с детьми'},
+  {kw:['медовый','романтик','romantic','пара'],tag:'Романтика',r:'Романтическая атмосфера'},
+  {kw:['центр','center'],tag:'Центр',r:'В центре города'},
+  {kw:['аэропорт','airport','транзит'],tag:'У аэропорта',r:'Рядом с аэропортом'},
+  {kw:['тихий','спокойн','quiet','бутик'],tag:'Бутик',r:'Тихое уединённое место'},
+  {kw:['взрослых','adults only'],tag:'Только взрослые',r:'Только для взрослых'},
+  {kw:['бюджет','дёшев','недорог','экономн'],tag:'Бюджетный',r:'Доступные цены'},
+];
+
+// ── State ──
+const st = { cur: null, prevPg: 'home', filt: { stars: [], rev: 0, sort: 'popular' } };
+let guests = 2;
+
+// ── Utils ──
+const fmt = n => new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
+const esc = s => s.replace(/'/g, "\\'");
+const q = id => document.getElementById(id);
+
+// ── Navigation ──
+function goto(pg, opts = {}) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.bnav-item').forEach(b => b.classList.remove('active'));
+  q('pg-' + pg).classList.add('active');
+  const nb = q('nav-' + pg);
+  if (nb) nb.classList.add('active');
+  if (pg === 'search') {
+    if (opts.city) q('s-city').value = opts.city;
+    rend();
+  }
+  if (pg === 'home') rfeat();
+  if (pg === 'ai') { q('ai-empty').style.display = 'block'; q('ai-res').innerHTML = ''; }
+  q('pg-' + pg).scrollTop = 0;
+  // Telegram back button
+  if (tg) {
+    if (['hotel','compare'].includes(pg)) { tg.BackButton.show(); tg.BackButton.onClick(() => { if (pg === 'compare') openHotel(st.cur.id); else goto(st.prevPg); }); }
+    else tg.BackButton.hide();
+  }
+  st.prevPg = pg;
+}
+
+function goSearch(city) { goto('search', { city }); }
+
+// ── Guests ──
+function chg(d) { guests = Math.max(1, Math.min(10, guests + d)); q('gv').textContent = guests; }
+
+// ── Hotel card HTML ──
+function hcardH(h, reasons) {
+  const offers = OFFERS[h.id] || [];
+  const mp = offers.length ? Math.min(...offers.map(o => o.pr)) : h.p;
+  const rb = reasons?.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">${reasons.map(r => `<span class="hreason-item">✓ ${r}</span>`).join('')}</div>` : '';
+  return `<div class="hcard" onclick="openHotel('${esc(h.id)}')">
+    <div class="hthumb">
+      <span style="z-index:1;position:relative">${h.e}</span>
+      <div class="hthumb-gradient"></div>
+      ${h.feat ? '<div class="htag-featured">Рекомендуем</div>' : ''}
+      <div class="price-from-badge">от ${fmt(mp)}</div>
+    </div>
+    <div class="hbody">
+      <div class="hstars">${'★'.repeat(h.s)}</div>
+      <div class="hname">${h.n}</div>
+      <div class="hloc">📍 ${h.c}, ${h.ctry}</div>
+      <div class="htags">${h.tg.slice(0,3).map(t => `<span class="htag-item">${t}</span>`).join('')}</div>
+      ${rb}
+      <div class="hfoot">
+        <div style="display:flex;align-items:center;gap:7px">
+          <span class="hscore">★ ${h.sc.toFixed(1)}</span>
+          <span class="hslabel">${h.sl}</span>
+        </div>
+        <div style="text-align:right">
+          <div class="hprice-from">от</div>
+          <div class="hprice-amt">${fmt(mp)}</div>
+          <div class="hprice-per">за ночь</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── Render featured ──
+function rfeat() {
+  q('feat-list').innerHTML = HOTELS.filter(h => h.feat).map(h => hcardH(h)).join('');
+}
+
+// ── Filter & render search ──
+function filterHotels() {
+  let r = [...HOTELS];
+  const city = (q('s-city')?.value || '').trim().toLowerCase();
+  if (city) r = r.filter(h => h.c.toLowerCase().includes(city) || h.ctry.toLowerCase().includes(city) || h.n.toLowerCase().includes(city));
+  if (st.filt.stars.length) r = r.filter(h => st.filt.stars.includes(h.s));
+  if (st.filt.rev) r = r.filter(h => h.sc >= st.filt.rev);
+  if (st.filt.sort === 'price-asc') r.sort((a, b) => a.p - b.p);
+  else if (st.filt.sort === 'price-desc') r.sort((a, b) => b.p - a.p);
+  else if (st.filt.sort === 'rating') r.sort((a, b) => b.sc - a.sc);
+  else r.sort((a, b) => (b.pop ? 1 : 0) - (a.pop ? 1 : 0));
+  return r;
+}
+
+function rend() {
+  const r = filterHotels();
+  const city = (q('s-city')?.value || '').trim();
+  q('res-count').textContent = r.length ? `Найдено ${r.length} отелей${city ? ' в ' + city : ''}` : 'Ничего не найдено — измените фильтры';
+  q('s-list').innerHTML = r.length ? r.map(h => hcardH(h)).join('') : `<div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">Отели не найдены</div><div class="empty-sub">Попробуйте другой город<br>или уберите фильтры</div></div>`;
+}
+
+function setSort(s) {
+  st.filt.sort = s;
+  ['popular','price-asc','price-desc','rating'].forEach(x => q('srt-' + x)?.classList.remove('active'));
+  q('srt-' + s)?.classList.add('active');
+  rend();
+}
+
+function tstar(n) {
+  const i = st.filt.stars.indexOf(n);
+  i >= 0 ? st.filt.stars.splice(i, 1) : st.filt.stars.push(n);
+  q('f' + n)?.classList.toggle('active', st.filt.stars.includes(n));
+  rend();
+}
+
+function trev(n) {
+  st.filt.rev = st.filt.rev === n ? 0 : n;
+  [8, 9].forEach(x => q('f' + x)?.classList.remove('active'));
+  if (st.filt.rev) q('f' + st.filt.rev)?.classList.add('active');
+  rend();
+}
+
+// ── Open hotel detail ──
+function openHotel(id) {
+  const h = HOTELS.find(x => x.id === id);
+  if (!h) return;
+  st.cur = h;
+  const offers = OFFERS[h.id] || [];
+  const mp = offers.length ? Math.min(...offers.map(o => o.pr)) : h.p;
+  q('h-detail').innerHTML = `
+    <div class="detail-gal">
+      <span class="detail-gal-emoji">${h.e}</span>
+    </div>
+    <div class="detail-body">
+      <div class="detail-cat">${'★'.repeat(h.s)} · ${h.cat}</div>
+      <div class="detail-name">${h.n}</div>
+      <div class="detail-loc">📍 ${h.c}, ${h.ctry}</div>
+      <div class="detail-score-row">
+        <div class="detail-score">★ ${h.sc.toFixed(1)}</div>
+        <span class="detail-slabel">${h.sl}</span>
+        <span class="detail-scount">${h.rv.toLocaleString('ru')} отзывов</span>
+      </div>
+      <div class="highlights">${h.hl.map(x => `<span class="hl-item">✓ ${x}</span>`).join('')}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:18px">${h.tg.map(t => `<span class="htag-item" style="font-size:12px;padding:4px 10px">${t}</span>`).join('')}</div>
+      <div class="detail-section-title">Об отеле</div>
+      <div class="detail-desc">${h.d}</div>
+      <div class="detail-section-title">Удобства</div>
+      <div class="amenities">${h.am.map(a => `<div class="am-item"><div class="am-dot"></div>${a}</div>`).join('')}</div>
+    </div>
+    <div class="compare-cta">
+      <button class="compare-cta-btn" onclick="openCompare('${esc(h.id)}')">
+        ⊟ Сравнить цены на ${offers.length || '?'} площадках
+      </button>
+      <div class="compare-cta-sub">Booking, Ostrovok, Agoda и другие · от ${fmt(mp)}/ночь</div>
+    </div>`;
+  goto('hotel');
+}
+
+// ── Open compare ──
+function openCompare(id) {
+  const h = HOTELS.find(x => x.id === id);
+  if (!h) return;
+  const offers = (OFFERS[id] || []).slice().sort((a, b) => (b.best ? 1 : 0) - (a.best ? 1 : 0));
+  const prices = offers.map(o => o.pr);
+  const mn = prices.length ? Math.min(...prices) : 0;
+  const mx = prices.length ? Math.max(...prices) : 0;
+  const dl = mx - mn;
+
+  q('cp-hotel-row').innerHTML = `<div class="cp-hotel-row">
+    <span class="cp-em">${h.e}</span>
+    <div style="flex:1;min-width:0">
+      <div class="cp-name">${h.n}</div>
+      <div class="cp-sub">${h.c}, ${h.ctry} · ${'★'.repeat(h.s)}</div>
+    </div>
+    <div class="cp-price-range">
+      <div class="cp-range-label">Разброс</div>
+      <div class="cp-range-val">${fmt(mn)}–${fmt(mx)}</div>
+    </div>
+  </div>`;
+
+  q('sv-banner').innerHTML = dl > 0 ? `<div class="savings-bar">
+    <span style="font-size:20px">💡</span>
+    <div><div class="sv-title">Экономия до ${fmt(dl)}/ночь</div><div class="sv-sub">Разница между самым дорогим и выгодным предложением</div></div>
+  </div>` : '';
+
+  q('cp-sub').textContent = `${offers.length} площадок · 3 ночи`;
+
+  const clbl = c => c === 'free' ? '<span class="c-free">✓ Бесплатная отмена</span>' : c === 'paid' ? '<span class="c-paid">⚠ Платная отмена</span>' : '<span class="c-nref">✗ Невозвратный</span>';
+
+  q('offers-list').innerHTML = offers.length ? offers.map(o => `
+    <div class="ocard${o.best ? ' best' : ''}">
+      ${o.best ? '<div class="best-pill">Лучшее предложение</div>' : ''}
+      <div class="ocard-top">
+        <div class="prov-row">
+          <div class="prov-logo" style="background:${o.cl}">${o.lg}</div>
+          <div>
+            <div class="prov-name">${o.pv}</div>
+            ${o.cb ? `<div class="prov-cash">${o.cb}</div>` : ''}
+          </div>
+        </div>
+        <div class="o-price">
+          <div class="o-amount">${fmt(o.pr)}</div>
+          <div class="o-per">за ночь</div>
+          <div class="o-total">${fmt(o.tot)} за 3 ночи</div>
+          ${o.sv ? `<div class="o-saving">−${fmt(o.sv)}/ночь</div>` : ''}
+        </div>
+      </div>
+      <div class="o-room">${o.rm}</div>
+      <div class="o-conds">
+        <span style="color:var(--text2)">🍽 ${o.ml}</span>
+        ${clbl(o.cn)}
+      </div>
+      <div class="o-tags">${o.tg.map(t => `<span class="o-tag">${t}</span>`).join('')}</div>
+      <button class="o-btn ${o.best ? 'primary' : 'secondary'}" onclick="book('${esc(o.pv)}')">
+        Перейти к бронированию →
+      </button>
+    </div>`).join('') : `<div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">Нет предложений</div><div class="empty-sub">Для этого отеля пока нет данных о ценах</div></div>`;
+
+  goto('compare');
+}
+
+function book(prov) {
+  if (tg) tg.showAlert(`Переход на ${prov} — в финальной версии откроется страница бронирования`);
+  else alert(`Переход на ${prov} — в финальной версии откроется страница бронирования`);
+}
+
+// ── Search from home ──
+function doSearch() {
+  const city = q('h-city').value.trim();
+  q('s-city').value = city;
+  goto('search');
+  rend();
+}
+
+// ── AI search ──
+function uai(s) {
+  const v = q(s === 'h' ? 'h-ai' : 'p-ai').value.trim();
+  q(s === 'h' ? 'h-send' : 'p-send').classList.toggle('ready', v.length > 0);
+}
+function aik(e, s) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); dai(s); } }
+function fai(t) { q('h-ai').value = t; uai('h'); q('h-ai').focus(); }
+function fap(t) { q('p-ai').value = t; uai('p'); q('p-ai').focus(); }
+
+function dai(s) {
+  const v = q(s === 'h' ? 'h-ai' : 'p-ai').value.trim();
+  if (!v) return;
+  if (s === 'h') { q('p-ai').value = v; goto('ai'); setTimeout(() => runAI(v), 60); return; }
+  runAI(v);
+}
+
+function parseQuery(raw) {
+  const t = raw.toLowerCase();
+  let city = null;
+  for (const [k, v] of Object.entries(CMAP)) { if (t.includes(k)) { city = v; break; } }
+  const bm = t.match(/(\d[\d\s]*)\s*(?:₽|руб|тыс|к\b)/);
+  let budget = null;
+  if (bm) { let n = parseInt(bm[1].replace(/\s/g, '')); if (/тыс|к/.test(bm[0])) n *= 1000; if (n > 500) budget = n; }
+  const nm = t.match(/(\d+)\s*(?:ноч|night)/i);
+  const nights = nm ? parseInt(nm[1]) : null;
+  const tags = [], reasons = [];
+  for (const { kw, tag, r } of TMAP) { if (kw.some(k => t.includes(k))) { tags.push(tag); reasons.push(r); } }
+  const pts = [];
+  if (city) pts.push('в ' + city);
+  if(nights) pts.push(nights + ' ночей');
+  if (budget) pts.push('до ' + budget.toLocaleString('ru') + ' ₽/ночь');
+  if (tags.length) pts.push(tags.slice(0, 2).join(', '));
+  const conf = [city, budget, nights, tags.length > 0].filter(Boolean).length / 4;
+  return { city, budget, nights, tags, reasons, summary: pts.length ? 'Запрос понят: ' + pts.join(', ') : 'Показываю популярные отели', conf };
+}
+
+function scoreHotel(h, intent) {
+  let s = 0; const r = [];
+  if (intent.city) {
+    if (h.c.toLowerCase().includes(intent.city.toLowerCase()) || intent.city === h.c) s += 40;
+    else return { s: 0, r: [] };
+  }
+  if (intent.budget) { if (h.p <= intent.budget) { s += 25; r.push('В бюджете — от ' + fmt(h.p)); } else s -= 15; }
+  if (intent.tags.length) { intent.tags.filter(t => h.tg.includes(t)).forEach((_, i) => { s += 15; r.push(intent.reasons[intent.tags.indexOf(_)] || _); }); }
+  s += (h.sc - 7) * 3;
+  if (h.feat) s += 5;
+  return { s: Math.max(0, s), r: r.length ? r : ['Высокий рейтинг'] };
+}
+
+function runAI(raw) {
+  q('ai-empty').style.display = 'none';
+  const intent = parseQuery(raw);
+  const scored = HOTELS.map(h => { const { s, r } = scoreHotel(h, intent); return { h, s, r }; })
+    .filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 6);
+  const list = scored.length ? scored : HOTELS.filter(h => h.feat).slice(0, 4).map(h => ({ h, s: 50, r: ['Популярный отель', 'Высокий рейтинг'] }));
+
+  const itags = [
+    intent.city ? `<span class="itag it-city">📍 ${intent.city}</span>` : '',
+    intent.budget ? `<span class="itag it-budget">💰 до ${intent.budget.toLocaleString('ru')} ₽</span>` : '',
+    intent.nights ? `<span class="itag it-nights">🌙 ${intent.nights} ночей</span>` : '',
+    ...intent.tags.slice(0, 3).map(t => `<span class="itag it-feat">✓ ${t}</span>`),
+  ].filter(Boolean).join('');
+
+  const cw = Math.round(intent.conf * 100);
+
+  q('ai-res').innerHTML = `
+    <div class="ai-intent-card">
+      <div class="intent-row">
+        <div class="intent-icon">🧠</div>
+        <div style="flex:1">
+          <div class="intent-title">Как AI понял запрос</div>
+          <div class="intent-summary">${intent.summary}</div>
+          <div class="intent-tags">${itags || '<span class="itag it-feat">Общий запрос</span>'}</div>
+          <div class="conf-bar"><div class="conf-fill" style="width:${cw}%"></div></div>
+          <div class="conf-lbl">Уверенность: ${cw}%</div>
+        </div>
+      </div>
+    </div>
+    <div class="ai-res-title">Подобрано ${list.length} вариантов</div>
+    ${list.map(({ h, r }) => hcardH(h, r)).join('')}`;
+}
+
+// ── Init ──
+rfeat();
+</script>
+</body>
+</html>
